@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Management,Supervisor,System Administrator,Harvest Registrar")]
+[Authorize]
+[RequirePermission("Dashboard & production reports")]
 public class ReportsController : ControllerBase
 {
     private readonly IReportService _reportService;

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +9,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "System Administrator")]
+[Authorize]
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
@@ -19,12 +20,14 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<List<UserDto>>> GetAll()
     {
         return Ok(await _userService.GetAllAsync());
     }
 
     [HttpGet("{id:int}")]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<UserDto>> GetById(int id)
     {
         var user = await _userService.GetByIdAsync(id);
@@ -32,6 +35,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<UserDto>> Create([FromBody] CreateUserDto dto)
     {
         try
@@ -50,6 +54,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<UserDto>> Update(int id, [FromBody] UpdateUserDto dto)
     {
         var user = await _userService.UpdateAsync(id, dto, GetCurrentUserId());
@@ -57,6 +62,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:int}/roles")]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<UserDto>> AssignRoles(int id, [FromBody] AssignRolesDto dto)
     {
         try
@@ -71,12 +77,14 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("roles")]
+    [RequirePermission("Users and role assignment")]
     public async Task<ActionResult<List<RoleDto>>> GetRoles()
     {
         return Ok(await _userService.GetAllRolesAsync());
     }
 
     [HttpPut("roles/{id:int}/permissions")]
+    [Authorize(Roles = "System Administrator")]
     public async Task<IActionResult> SaveRolePermissions(int id, [FromBody] SaveRolePermissionsDto dto)
     {
         var saved = await _userService.SaveRolePermissionsAsync(id, dto.Permissions);

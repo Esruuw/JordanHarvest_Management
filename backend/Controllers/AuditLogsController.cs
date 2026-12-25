@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "System Administrator,Supervisor")]
+[Authorize]
+[RequirePermission("Audit logs")]
 public class AuditLogsController : ControllerBase
 {
     private readonly IAuditLogService _auditLogService;

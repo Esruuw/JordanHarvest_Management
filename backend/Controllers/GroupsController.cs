@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -32,7 +33,7 @@ public class GroupsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<GroupDto>> Create([FromBody] CreateGroupDto dto)
     {
         try
@@ -47,7 +48,7 @@ public class GroupsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<GroupDto>> Update(int id, [FromBody] UpdateGroupDto dto)
     {
         try
@@ -62,7 +63,7 @@ public class GroupsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/activate")]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<GroupDto>> Activate(int id)
     {
         var group = await _groupService.SetActiveStatusAsync(id, true, GetCurrentUserId());
@@ -70,7 +71,7 @@ public class GroupsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/deactivate")]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<GroupDto>> Deactivate(int id)
     {
         var group = await _groupService.SetActiveStatusAsync(id, false, GetCurrentUserId());

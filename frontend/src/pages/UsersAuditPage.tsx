@@ -9,8 +9,9 @@ function utcDateString(date: Date): string {
 }
 
 export const UsersAuditPage: React.FC = () => {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole('System Administrator');
+  const { hasPermission } = useAuth();
+  const isAdmin = hasPermission('Users and role assignment');
+  const canViewAuditLogs = hasPermission('Audit logs');
 
   const [users, setUsers] = useState<UserDto[]>([]);
   const [roles, setRoles] = useState<RoleDto[]>([]);
@@ -27,12 +28,14 @@ export const UsersAuditPage: React.FC = () => {
   const load = async () => {
     setError(null);
     try {
-      const auditData = await api.getAuditLogs(undefined, 500, auditDate, auditDate);
+      const [auditData, userAndRoleData] = await Promise.all([
+        canViewAuditLogs ? api.getAuditLogs(undefined, 500, auditDate, auditDate) : Promise.resolve([]),
+        isAdmin ? Promise.all([api.getUsers(), api.getRoles()]) : Promise.resolve(null),
+      ]);
       setLogs(auditData);
-      if (isAdmin) {
-        const [u, r] = await Promise.all([api.getUsers(), api.getRoles()]);
-        setUsers(u);
-        setRoles(r);
+      if (userAndRoleData) {
+        setUsers(userAndRoleData[0]);
+        setRoles(userAndRoleData[1]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load administration data.');
@@ -156,6 +159,7 @@ export const UsersAuditPage: React.FC = () => {
         </div>
       )}
 
+      {canViewAuditLogs && (
       <div className="card table-card">
         <div className="table-header">
           <div className="table-title">Audit Logs for Selected Day ({logs.length})</div>
@@ -214,6 +218,7 @@ export const UsersAuditPage: React.FC = () => {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

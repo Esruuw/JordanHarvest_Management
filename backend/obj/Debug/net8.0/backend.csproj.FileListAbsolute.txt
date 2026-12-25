@@ -280,3 +280,4 @@ C:\Users\user\.gemini\antigravity\brain\04a42fb9-e1a2-498e-8e14-1be7f16c6e72\scr
 C:\Users\user\.gemini\antigravity\brain\04a42fb9-e1a2-498e-8e14-1be7f16c6e72\scratch\backend-build\backend.runtimeconfig.json
 C:\Users\user\.gemini\antigravity\brain\04a42fb9-e1a2-498e-8e14-1be7f16c6e72\scratch\backend-build\backend.dll
 C:\Users\user\.gemini\antigravity\brain\04a42fb9-e1a2-498e-8e14-1be7f16c6e72\scratch\backend-build\backend.pdb
+C:\Users\user\Desktop\JordanHarvest\backend\obj\Debug\net8.0\backend.sourcelink.json

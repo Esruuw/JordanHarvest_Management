@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { api } from '../api/client';
 import type { GroupDto, RejectionRecordDto } from '../types/api';
 
@@ -35,6 +36,53 @@ export const RejectionDisposalPage: React.FC = () => {
   }, [groupId, fromDate, toDate]);
 
   const totalDiscarded = records.reduce((acc, r) => acc + r.rejectedKg, 0);
+
+  const handleExportExcel = () => {
+    const rows = records.map((r) => ({
+      'Disposal Date': r.disposalDate,
+      'Harvest Ref': r.harvestReferenceCode,
+      Group: r.groupName,
+      Reason: r.reason,
+      'Rejected (KG)': Number(r.rejectedKg.toFixed(2)),
+      Status: r.isDiscarded ? 'Discarded' : 'Recorded',
+    }));
+
+    rows.push({
+      'Disposal Date': 'TOTAL',
+      'Harvest Ref': '',
+      Group: '',
+      Reason: '',
+      'Rejected (KG)': Number(totalDiscarded.toFixed(2)),
+      Status: '',
+    });
+
+    const selectedGroupName = groupId
+      ? groups.find((g) => g.groupId === Number(groupId))?.groupName ?? `Group ${groupId}`
+      : 'All Groups';
+    const dateRange = `${fromDate || 'All dates'} to ${toDate || 'All dates'}`;
+
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      ['Jordan Harvest Record - Rejection & Disposal History'],
+      ['Group', selectedGroupName],
+      ['Date range', dateRange],
+      [],
+    ]);
+    XLSX.utils.sheet_add_json(worksheet, rows, { origin: 'A5' });
+    worksheet['!cols'] = [
+      { wch: 15 },
+      { wch: 20 },
+      { wch: 22 },
+      { wch: 30 },
+      { wch: 16 },
+      { wch: 12 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Rejection & Disposal');
+
+    const fileSuffix = `${fromDate || 'all'}-to-${toDate || 'all'}`;
+    XLSX.writeFile(workbook, `rejection-disposal-${fileSuffix}.xlsx`);
+  };
 
   return (
     <div>
@@ -78,6 +126,18 @@ export const RejectionDisposalPage: React.FC = () => {
       </div>
 
       <div className="card table-card">
+        <div className="table-header">
+          <div className="table-title">Rejection &amp; Disposal Records</div>
+          <button
+            type="button"
+            className="btn btn-emerald btn-sm"
+            onClick={handleExportExcel}
+            disabled={records.length === 0}
+          >
+            <Download size={14} />
+            <span>Export Excel</span>
+          </button>
+        </div>
         <div className="table-wrap">
           <table>
             <thead>

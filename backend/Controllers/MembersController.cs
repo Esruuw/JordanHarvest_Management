@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -32,7 +33,7 @@ public class MembersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<MemberDto>> Create([FromBody] CreateMemberDto dto)
     {
         try
@@ -47,7 +48,7 @@ public class MembersController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "System Administrator")]
+    [RequirePermission("Manage groups")]
     public async Task<ActionResult<MemberDto>> Update(int id, [FromBody] UpdateMemberDto dto)
     {
         try

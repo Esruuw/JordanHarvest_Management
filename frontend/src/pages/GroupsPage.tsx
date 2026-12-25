@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import type { GroupDto, MemberDto } from '../types/api';
 
 export const GroupsPage: React.FC = () => {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole('System Administrator');
+  const { hasPermission } = useAuth();
+  const isAdmin = hasPermission('Manage groups');
 
   const [groups, setGroups] = useState<GroupDto[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupDto | null>(null);

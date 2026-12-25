@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -35,7 +36,7 @@ public class RejectionsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Processing Registrar,Supervisor,System Administrator")]
+    [RequirePermission("Rejection and disposal")]
     public async Task<ActionResult<RejectionRecordDto>> Create([FromBody] CreateRejectionRecordDto dto)
     {
         try

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.DTOs;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -41,7 +42,7 @@ public class HarvestsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Harvest Registrar,System Administrator")]
+    [RequirePermission("Register harvest")]
     public async Task<ActionResult<HarvestRecordDto>> Create([FromBody] CreateHarvestRecordDto dto)
     {
         var userId = GetCurrentUserId();
