@@ -6,55 +6,8 @@ namespace backend.Data;
 
 public static class DbInitializer
 {
-    public static async Task InitializeAsync(AppDbContext context)
+    public static async Task InitializeAsync(AppDbContext context, IConfiguration configuration)
     {
-        await context.Database.EnsureCreatedAsync();
-
-        // Ensure new Basket tables/columns exist if JordanHarvestDb was created before Basket support
-        await context.Database.ExecuteSqlRawAsync(@"
-IF OBJECT_ID(N'dbo.Baskets', N'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.Baskets (
-        BasketId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        Name NVARCHAR(100) NOT NULL,
-        Description NVARCHAR(500) NULL
-    );
-    CREATE UNIQUE INDEX IX_Baskets_Name ON dbo.Baskets (Name);
-END;
-
-IF COL_LENGTH(N'dbo.HarvestRecords', N'BasketId') IS NULL
-BEGIN
-    ALTER TABLE dbo.HarvestRecords ADD BasketId INT NULL;
-    ALTER TABLE dbo.HarvestRecords
-        ADD CONSTRAINT FK_HarvestRecords_Baskets_BasketId
-        FOREIGN KEY (BasketId) REFERENCES dbo.Baskets (BasketId);
-END;
-
-IF OBJECT_ID(N'dbo.HarvestBaskets', N'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.HarvestBaskets (
-        HarvestBasketId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        HarvestId INT NOT NULL,
-        BasketId INT NOT NULL,
-        WeightKg DECIMAL(18,2) NOT NULL,
-        CONSTRAINT FK_HarvestBaskets_HarvestRecords_HarvestId
-            FOREIGN KEY (HarvestId) REFERENCES dbo.HarvestRecords (HarvestId) ON DELETE CASCADE,
-        CONSTRAINT FK_HarvestBaskets_Baskets_BasketId
-            FOREIGN KEY (BasketId) REFERENCES dbo.Baskets (BasketId)
-    );
-END;
-
-IF OBJECT_ID(N'dbo.RolePermissions', N'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.RolePermissions (
-        RoleId INT NOT NULL,
-        PermissionName NVARCHAR(100) NOT NULL,
-        CONSTRAINT PK_RolePermissions PRIMARY KEY (RoleId, PermissionName),
-        CONSTRAINT FK_RolePermissions_Roles_RoleId FOREIGN KEY (RoleId) REFERENCES dbo.Roles (RoleId) ON DELETE CASCADE
-    );
-END;
-");
-
         if (!await context.Roles.AnyAsync())
         {
             var roles = new List<Role>
@@ -115,7 +68,18 @@ END;
                 FullName = "System Administrator",
                 IsActive = true
             };
-            adminUser.PasswordHash = passwordHasher.HashPassword(adminUser, "Admin@123");
+            // The initial admin password must come from configuration
+            // (Seed__AdminPassword on Render). There is deliberately no
+            // hard-coded fallback, and a blank value fails startup instead
+            // of leaving a fresh database with no usable admin account.
+            var adminPassword = configuration["Seed:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                throw new InvalidOperationException(
+                    "Seed:AdminPassword is not set. Set the Seed__AdminPassword environment variable " +
+                    "before the first start against a fresh database so the admin user can be seeded.");
+            }
+            adminUser.PasswordHash = passwordHasher.HashPassword(adminUser, adminPassword);
 
             await context.Users.AddAsync(adminUser);
             await context.SaveChangesAsync();

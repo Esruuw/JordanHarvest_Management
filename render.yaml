@@ -1,0 +1,41 @@
+# Render Blueprint for the JordanHarvest backend.
+# Create the Neon database first, then deploy this Blueprint from Render:
+#   New > Blueprint > select this repository.
+# Render will prompt for every env var marked `sync: false`.
+# IMPORTANT: set Seed__AdminPassword before the first start - the admin
+# user is only seeded when the Users table is empty.
+services:
+  - type: web
+    name: jordan-harvest-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Neon pooled connection string, e.g.
+      # postgresql://user:password@ep-xxxx-pooler.eu-central-1.aws.neon.tech/dbname?sslmode=require
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      # Random secret, at least 32 characters (openssl rand -base64 48).
+      # Generate a fresh one - do not reuse any previously committed key.
+      - key: Jwt__Key
+        sync: false
+      - key: Jwt__Issuer
+        value: JordanHarvest
+      - key: Jwt__Audience
+        value: JordanHarvestUsers
+      - key: Jwt__ExpiryMinutes
+        value: "480"
+      # Set to the Vercel URL once the frontend is deployed,
+      # e.g. https://jordan-harvest.vercel.app (no trailing slash)
+      - key: Cors__AllowedOrigins
+        sync: false
+      # Used once, to create the first admin user (username: admin)
+      # in the fresh database. Set before first start.
+      - key: Seed__AdminPassword
+        sync: false
