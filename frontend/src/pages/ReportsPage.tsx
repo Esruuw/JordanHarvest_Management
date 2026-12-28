@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { api } from '../api/client';
-import type { GroupProductionReportDto } from '../types/api';
+import type { GroupDto, GroupProductionReportDto } from '../types/api';
 
 type ReportTab = 'daily' | 'range' | 'comparison';
 
@@ -16,6 +16,8 @@ export const ReportsPage: React.FC = () => {
   thirtyDaysAgo.setDate(now.getDate() - 29);
 
   const [tab, setTab] = useState<ReportTab>('range');
+  const [groups, setGroups] = useState<GroupDto[]>([]);
+  const [groupId, setGroupId] = useState<string>('');
   const [date, setDate] = useState<string>(toIsoDate(now));
   const [fromDate, setFromDate] = useState<string>(toIsoDate(thirtyDaysAgo));
   const [toDate, setToDate] = useState<string>(toIsoDate(now));
@@ -26,9 +28,10 @@ export const ReportsPage: React.FC = () => {
 
   const load = async () => {
     setError(null);
+    const selectedGroupId = groupId ? Number(groupId) : undefined;
     try {
       if (tab === 'daily') {
-        const r = await api.getDailyReport(date);
+        const r = await api.getDailyReport(date, selectedGroupId);
         setTotals({
           harvested: r.totalHarvestedKg,
           clean: r.totalCleanKg,
@@ -38,7 +41,10 @@ export const ReportsPage: React.FC = () => {
         });
         setBreakdown(r.groupBreakdown);
       } else {
-        const list = await api.getGroupComparison(fromDate || undefined, toDate || undefined);
+        const allGroups = await api.getGroupComparison(fromDate || undefined, toDate || undefined);
+        const list = selectedGroupId
+          ? allGroups.filter((g) => g.groupId === selectedGroupId)
+          : allGroups;
         const h = list.reduce((a, g) => a + g.totalHarvestedKg, 0);
         const c = list.reduce((a, g) => a + g.totalCleanKg, 0);
         const r = list.reduce((a, g) => a + g.totalRejectedKg, 0);
@@ -58,8 +64,12 @@ export const ReportsPage: React.FC = () => {
   };
 
   useEffect(() => {
+    api.getGroups().then(setGroups).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     load();
-  }, [tab, date, fromDate, toDate]);
+  }, [tab, date, fromDate, toDate, groupId]);
 
   const handleExportExcel = () => {
     const rows = breakdown.map((g) => ({
@@ -86,6 +96,9 @@ export const ReportsPage: React.FC = () => {
       'Rejection Rate (%)': Number(totals.rejection.toFixed(1)),
     });
 
+    const selectedGroupName = groupId
+      ? groups.find((g) => g.groupId === Number(groupId))?.groupName ?? `Group ${groupId}`
+      : 'All Groups';
     const reportPeriod = tab === 'daily'
       ? `Date: ${date}`
       : `Date range: ${fromDate || 'All dates'} to ${toDate || 'All dates'}`;
@@ -93,10 +106,11 @@ export const ReportsPage: React.FC = () => {
     const worksheet = XLSX.utils.aoa_to_sheet([
       ['Jordan Harvest Record Production Report'],
       ['Report type', reportType],
+      ['Group', selectedGroupName],
       ['Reporting period', reportPeriod],
       [],
     ]);
-    XLSX.utils.sheet_add_json(worksheet, rows, { origin: 'A5' });
+    XLSX.utils.sheet_add_json(worksheet, rows, { origin: 'A6' });
     worksheet['!cols'] = [
       { wch: 24 },
       { wch: 16 },
@@ -146,6 +160,15 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         <div className="period-controls">
+          <div className="period-field">
+            <label>Group</label>
+            <select className="select" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+              <option value="">All Groups</option>
+              {groups.map((g) => (
+                <option key={g.groupId} value={g.groupId}>{g.groupName}</option>
+              ))}
+            </select>
+          </div>
           {tab === 'daily' ? (
             <div className="period-field">
               <label>Date</label>
