@@ -40,6 +40,7 @@ export const HarvestHistoryPage: React.FC = () => {
       Reference: r.referenceCode,
       Date: r.harvestDate,
       Group: r.groupName,
+      Tunnel: r.tunnel ?? '',
       Registrar: r.recordedByName,
       'Harvested (KG)': Number(r.totalKg.toFixed(2)),
       'Processed (KG)': Number(r.processedKg.toFixed(2)),
@@ -55,6 +56,7 @@ export const HarvestHistoryPage: React.FC = () => {
       Reference: 'TOTAL',
       Date: '',
       Group: '',
+      Tunnel: '',
       Registrar: '',
       'Harvested (KG)': Number(totalHarvested.toFixed(2)),
       'Processed (KG)': Number(totalProcessed.toFixed(2)),
@@ -78,6 +80,7 @@ export const HarvestHistoryPage: React.FC = () => {
       { wch: 20 },
       { wch: 14 },
       { wch: 22 },
+      { wch: 18 },
       { wch: 22 },
       { wch: 16 },
       { wch: 16 },
@@ -148,6 +151,7 @@ export const HarvestHistoryPage: React.FC = () => {
                 <th>Reference</th>
                 <th>Date</th>
                 <th>Group</th>
+                <th>Tunnel</th>
                 <th>Registrar</th>
                 <th className="num">Harvested (KG)</th>
                 <th className="num">Processed (KG)</th>
@@ -158,7 +162,7 @@ export const HarvestHistoryPage: React.FC = () => {
             <tbody>
               {records.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>
+                  <td colSpan={9} style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>
                     No harvest records found.
                   </td>
                 </tr>
@@ -168,6 +172,7 @@ export const HarvestHistoryPage: React.FC = () => {
                     <td style={{ fontWeight: 700 }}>{r.referenceCode}</td>
                     <td>{r.harvestDate}</td>
                     <td>{r.groupName}</td>
+                    <td>{r.tunnel || '—'}</td>
                     <td>{r.recordedByName}</td>
                     <td className="num">{r.totalKg.toFixed(2)}</td>
                     <td className="num text-green">{r.processedKg.toFixed(2)}</td>

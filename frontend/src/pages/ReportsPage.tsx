@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { api } from '../api/client';
-import type { GroupDto, GroupProductionReportDto } from '../types/api';
+import type { GroupDto, GroupProductionReportDto, TunnelDto } from '../types/api';
 
 type ReportTab = 'daily' | 'range' | 'comparison';
 
@@ -17,7 +17,9 @@ export const ReportsPage: React.FC = () => {
 
   const [tab, setTab] = useState<ReportTab>('range');
   const [groups, setGroups] = useState<GroupDto[]>([]);
+  const [tunnels, setTunnels] = useState<TunnelDto[]>([]);
   const [groupId, setGroupId] = useState<string>('');
+  const [tunnelId, setTunnelId] = useState<string>('');
   const [date, setDate] = useState<string>(toIsoDate(now));
   const [fromDate, setFromDate] = useState<string>(toIsoDate(thirtyDaysAgo));
   const [toDate, setToDate] = useState<string>(toIsoDate(now));
@@ -29,9 +31,10 @@ export const ReportsPage: React.FC = () => {
   const load = async () => {
     setError(null);
     const selectedGroupId = groupId ? Number(groupId) : undefined;
+    const selectedTunnelId = tunnelId ? Number(tunnelId) : undefined;
     try {
       if (tab === 'daily') {
-        const r = await api.getDailyReport(date, selectedGroupId);
+        const r = await api.getDailyReport(date, selectedGroupId, selectedTunnelId);
         setTotals({
           harvested: r.totalHarvestedKg,
           clean: r.totalCleanKg,
@@ -41,10 +44,12 @@ export const ReportsPage: React.FC = () => {
         });
         setBreakdown(r.groupBreakdown);
       } else {
-        const allGroups = await api.getGroupComparison(fromDate || undefined, toDate || undefined);
-        const list = selectedGroupId
-          ? allGroups.filter((g) => g.groupId === selectedGroupId)
-          : allGroups;
+        const list = await api.getGroupComparison(
+          fromDate || undefined,
+          toDate || undefined,
+          selectedGroupId,
+          selectedTunnelId
+        );
         const h = list.reduce((a, g) => a + g.totalHarvestedKg, 0);
         const c = list.reduce((a, g) => a + g.totalCleanKg, 0);
         const r = list.reduce((a, g) => a + g.totalRejectedKg, 0);
@@ -65,54 +70,90 @@ export const ReportsPage: React.FC = () => {
 
   useEffect(() => {
     api.getGroups().then(setGroups).catch(() => {});
+    api.getTunnels().then(setTunnels).catch(() => {});
   }, []);
 
   useEffect(() => {
     load();
-  }, [tab, date, fromDate, toDate, groupId]);
+  }, [tab, date, fromDate, toDate, groupId, tunnelId]);
 
   const handleExportExcel = () => {
-    const rows = breakdown.map((g) => ({
-      Group: g.groupName,
-      'Harvested (KG)': Number(g.totalHarvestedKg.toFixed(2)),
-      'Processed (KG)': Number(g.totalProcessedKg.toFixed(2)),
-      'Clean (KG)': Number(g.totalCleanKg.toFixed(2)),
-      'Rejected (KG)': Number(g.totalRejectedKg.toFixed(2)),
-      'Pending (KG)': Number(g.pendingProcessingKg.toFixed(2)),
-      'Efficiency (%)': Number(g.cleaningEfficiencyPercent.toFixed(1)),
-      'Rejection Rate (%)': Number(g.rejectionRatePercent.toFixed(1)),
-    }));
+    const exportBreakdown = breakdown.filter((g) => {
+      if (groupId && g.groupId !== Number(groupId)) return false;
+      if (!tunnelId) return true;
 
-    const totalProcessed = totals.clean + totals.rejected;
-    const totalPending = breakdown.reduce((a, g) => a + g.pendingProcessingKg, 0);
-    rows.push({
-      Group: 'TOTAL',
-      'Harvested (KG)': Number(totals.harvested.toFixed(2)),
-      'Processed (KG)': Number(totalProcessed.toFixed(2)),
-      'Clean (KG)': Number(totals.clean.toFixed(2)),
-      'Rejected (KG)': Number(totals.rejected.toFixed(2)),
-      'Pending (KG)': Number(totalPending.toFixed(2)),
-      'Efficiency (%)': Number(totals.efficiency.toFixed(1)),
-      'Rejection Rate (%)': Number(totals.rejection.toFixed(1)),
+      const selectedTunnelName = tunnels.find((t) => t.tunnelId === Number(tunnelId))?.name;
+      return Boolean(selectedTunnelName && g.tunnel?.split(',').some(
+        (name) => name.trim().toLocaleLowerCase() === selectedTunnelName.toLocaleLowerCase()
+      ));
     });
-
     const selectedGroupName = groupId
       ? groups.find((g) => g.groupId === Number(groupId))?.groupName ?? `Group ${groupId}`
       : 'All Groups';
+    const selectedTunnelName = tunnelId
+      ? tunnels.find((t) => t.tunnelId === Number(tunnelId))?.name ?? `Tunnel ${tunnelId}`
+      : 'All Tunnels';
     const reportPeriod = tab === 'daily'
       ? `Date: ${date}`
       : `Date range: ${fromDate || 'All dates'} to ${toDate || 'All dates'}`;
     const reportType = tab === 'daily' ? 'Daily Report' : tab === 'range' ? 'Date Range Report' : 'Group Comparison Report';
-    const worksheet = XLSX.utils.aoa_to_sheet([
+
+    const exportTotals = {
+      harvested: exportBreakdown.reduce((sum, g) => sum + g.totalHarvestedKg, 0),
+      clean: exportBreakdown.reduce((sum, g) => sum + g.totalCleanKg, 0),
+      rejected: exportBreakdown.reduce((sum, g) => sum + g.totalRejectedKg, 0),
+    };
+    const totalProcessed = exportTotals.clean + exportTotals.rejected;
+    const totalPending = exportBreakdown.reduce((sum, g) => sum + g.pendingProcessingKg, 0);
+    const totalEfficiency = totalProcessed > 0 ? (exportTotals.clean / totalProcessed) * 100 : 0;
+    const totalRejectionRate = totalProcessed > 0 ? (exportTotals.rejected / totalProcessed) * 100 : 0;
+
+    const sheetRows: (string | number)[][] = [
       ['Jordan Harvest Record Production Report'],
       ['Report type', reportType],
       ['Group', selectedGroupName],
+      ['Tunnel', selectedTunnelName],
       ['Reporting period', reportPeriod],
       [],
-    ]);
-    XLSX.utils.sheet_add_json(worksheet, rows, { origin: 'A6' });
+      [
+        'Group',
+        'Tunnel',
+        'Harvested (KG)',
+        'Processed (KG)',
+        'Clean (KG)',
+        'Rejected (KG)',
+        'Pending (KG)',
+        'Efficiency (%)',
+        'Rejection Rate (%)',
+      ],
+      ...exportBreakdown.map((g) => [
+        g.groupName,
+        g.tunnel?.trim() || (tunnelId ? selectedTunnelName : '—'),
+        Number(g.totalHarvestedKg.toFixed(2)),
+        Number(g.totalProcessedKg.toFixed(2)),
+        Number(g.totalCleanKg.toFixed(2)),
+        Number(g.totalRejectedKg.toFixed(2)),
+        Number(g.pendingProcessingKg.toFixed(2)),
+        Number(g.cleaningEfficiencyPercent.toFixed(1)),
+        Number(g.rejectionRatePercent.toFixed(1)),
+      ]),
+      [
+        'TOTAL',
+        '',
+        Number(exportTotals.harvested.toFixed(2)),
+        Number(totalProcessed.toFixed(2)),
+        Number(exportTotals.clean.toFixed(2)),
+        Number(exportTotals.rejected.toFixed(2)),
+        Number(totalPending.toFixed(2)),
+        Number(totalEfficiency.toFixed(1)),
+        Number(totalRejectionRate.toFixed(1)),
+      ],
+    ];
+
+    const worksheet = XLSX.utils.aoa_to_sheet(sheetRows);
     worksheet['!cols'] = [
       { wch: 24 },
+      { wch: 20 },
       { wch: 16 },
       { wch: 16 },
       { wch: 14 },
@@ -166,6 +207,15 @@ export const ReportsPage: React.FC = () => {
               <option value="">All Groups</option>
               {groups.map((g) => (
                 <option key={g.groupId} value={g.groupId}>{g.groupName}</option>
+              ))}
+            </select>
+          </div>
+          <div className="period-field">
+            <label>Tunnel</label>
+            <select className="select" value={tunnelId} onChange={(e) => setTunnelId(e.target.value)}>
+              <option value="">All Tunnels</option>
+              {tunnels.map((t) => (
+                <option key={t.tunnelId} value={t.tunnelId}>{t.name}</option>
               ))}
             </select>
           </div>
@@ -228,6 +278,7 @@ export const ReportsPage: React.FC = () => {
             <thead>
               <tr>
                 <th>Group</th>
+                <th>Tunnel</th>
                 <th className="num">Harvested (KG)</th>
                 <th className="num">Processed (KG)</th>
                 <th className="num">Clean (KG)</th>
@@ -241,6 +292,7 @@ export const ReportsPage: React.FC = () => {
               {breakdown.map((g) => (
                 <tr key={g.groupId}>
                   <td style={{ fontWeight: 700 }}>{g.groupName}</td>
+                  <td>{g.tunnel || '—'}</td>
                   <td className="num">{g.totalHarvestedKg.toFixed(2)}</td>
                   <td className="num">{g.totalProcessedKg.toFixed(2)}</td>
                   <td className="num text-green">{g.totalCleanKg.toFixed(2)}</td>

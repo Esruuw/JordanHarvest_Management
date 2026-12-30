@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
 
     public DbSet<AgriculturalGroup> Groups => Set<AgriculturalGroup>();
     public DbSet<Basket> Baskets => Set<Basket>();
+    public DbSet<Tunnel> Tunnels => Set<Tunnel>();
     public DbSet<Member> Members => Set<Member>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -36,6 +37,12 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("Baskets");
             entity.HasIndex(b => b.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<Tunnel>(entity =>
+        {
+            entity.ToTable("Tunnels");
+            entity.HasIndex(t => t.Name).IsUnique();
         });
 
         modelBuilder.Entity<Member>(entity =>
@@ -95,6 +102,11 @@ public class AppDbContext : DbContext
             entity.HasOne(h => h.Basket)
                 .WithMany(b => b.HarvestRecords)
                 .HasForeignKey(h => h.BasketId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.TunnelNavigation)
+                .WithMany(t => t.HarvestRecords)
+                .HasForeignKey(h => h.TunnelId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(h => h.Registrar)

@@ -14,6 +14,8 @@ public class HarvestRecordDto
     public decimal TotalKg { get; set; }
     public decimal ProcessedKg { get; set; }
     public decimal RemainingKg { get; set; }
+    public int? TunnelId { get; set; }
+    public string? Tunnel { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<HarvestBasketDto> Baskets { get; set; } = new();

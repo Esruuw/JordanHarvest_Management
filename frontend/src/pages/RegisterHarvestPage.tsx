@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calculator, Leaf, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
-import type { BasketDto, GroupDto, HarvestRecordDto } from '../types/api';
+import type { BasketDto, GroupDto, HarvestRecordDto, TunnelDto } from '../types/api';
 
 interface BasketRowState {
   basket: BasketDto;
@@ -11,19 +11,23 @@ interface BasketRowState {
 
 export const RegisterHarvestPage: React.FC = () => {
   const [groups, setGroups] = useState<GroupDto[]>([]);
+  const [tunnels, setTunnels] = useState<TunnelDto[]>([]);
   const [basketRows, setBasketRows] = useState<BasketRowState[]>([]);
   const [groupId, setGroupId] = useState<number>(0);
   const [harvestDate, setHarvestDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [tunnelId, setTunnelId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [created, setCreated] = useState<HarvestRecordDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    Promise.all([api.getGroups(true), api.getBaskets()])
-      .then(([groupList, basketList]) => {
+    Promise.all([api.getGroups(true), api.getBaskets(), api.getTunnels()])
+      .then(([groupList, basketList, tunnelList]) => {
         setGroups(groupList);
+        setTunnels(tunnelList);
         if (groupList.length > 0) setGroupId(groupList[0].groupId);
+        if (tunnelList.length > 0) setTunnelId(String(tunnelList[0].tunnelId));
         setBasketRows(
           basketList.map((basket) => ({
             basket,
@@ -97,6 +101,7 @@ export const RegisterHarvestPage: React.FC = () => {
         groupId,
         harvestDate,
         selectedBaskets,
+        tunnelId ? Number(tunnelId) : undefined,
         notes || undefined
       );
       setCreated(record);
@@ -159,6 +164,29 @@ export const RegisterHarvestPage: React.FC = () => {
                 onChange={(e) => setHarvestDate(e.target.value)}
                 required
               />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="harvest-tunnel">Tunnel</label>
+              <select
+                id="harvest-tunnel"
+                className="select"
+                value={tunnelId}
+                onChange={(e) => setTunnelId(e.target.value)}
+              >
+                {tunnels.length === 0 ? (
+                  <option value="">No tunnels registered — add one on the Tunnel page</option>
+                ) : (
+                  <>
+                    <option value="">Select tunnel...</option>
+                    {tunnels.map((t) => (
+                      <option key={t.tunnelId} value={t.tunnelId}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
             </div>
           </div>
 

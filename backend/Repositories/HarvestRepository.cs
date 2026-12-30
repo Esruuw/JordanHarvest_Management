@@ -18,6 +18,7 @@ public class HarvestRepository : IHarvestRepository
         var query = _context.HarvestRecords
             .Include(h => h.Group)
             .Include(h => h.Basket)
+            .Include(h => h.TunnelNavigation)
             .Include(h => h.HarvestBaskets)
                 .ThenInclude(hb => hb.Basket)
             .Include(h => h.Registrar)
@@ -50,6 +51,7 @@ public class HarvestRepository : IHarvestRepository
         var records = await _context.HarvestRecords
             .Include(h => h.Group)
             .Include(h => h.Basket)
+            .Include(h => h.TunnelNavigation)
             .Include(h => h.HarvestBaskets)
                 .ThenInclude(hb => hb.Basket)
             .Include(h => h.Registrar)
@@ -69,6 +71,7 @@ public class HarvestRepository : IHarvestRepository
         return await _context.HarvestRecords
             .Include(h => h.Group)
             .Include(h => h.Basket)
+            .Include(h => h.TunnelNavigation)
             .Include(h => h.HarvestBaskets)
                 .ThenInclude(hb => hb.Basket)
             .Include(h => h.Registrar)

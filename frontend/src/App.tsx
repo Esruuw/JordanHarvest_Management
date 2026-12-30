@@ -13,6 +13,7 @@ import { RegisterHarvestPage } from './pages/RegisterHarvestPage';
 import { RejectionDisposalPage } from './pages/RejectionDisposalPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { RoleAccessPage } from './pages/RoleAccessPage';
+import { TunnelPage } from './pages/TunnelPage';
 import { UsersAuditPage } from './pages/UsersAuditPage';
 import { canAccessPage, NAV_PAGE_ORDER, type NavPage } from './types/navigation';
 
@@ -54,6 +55,7 @@ const AppContent: React.FC = () => {
         {currentPage === 'dashboard' && <DashboardPage onNavigate={setActivePage} />}
         {currentPage === 'groups' && <GroupsPage />}
         {currentPage === 'basket' && <BasketPage />}
+        {currentPage === 'tunnel' && <TunnelPage />}
         {currentPage === 'register-harvest' && <RegisterHarvestPage />}
         {currentPage === 'harvest-history' && <HarvestHistoryPage />}
         {currentPage === 'pending-processing' && (

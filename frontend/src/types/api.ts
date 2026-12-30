@@ -36,6 +36,12 @@ export interface BasketDto {
   description?: string;
 }
 
+export interface TunnelDto {
+  tunnelId: number;
+  name: string;
+  description?: string;
+}
+
 export interface HarvestBasketDto {
   basketId: number;
   basketName: string;
@@ -69,6 +75,8 @@ export interface HarvestRecordDto {
   totalKg: number;
   processedKg: number;
   remainingKg: number;
+  tunnelId?: number;
+  tunnel?: string;
   notes?: string;
   createdAt: string;
   baskets?: HarvestBasketDto[];
@@ -112,6 +120,7 @@ export interface RejectionRecordDto {
 export interface GroupProductionReportDto {
   groupId: number;
   groupName: string;
+  tunnel?: string;
   totalHarvestedKg: number;
   totalProcessedKg: number;
   totalCleanKg: number;

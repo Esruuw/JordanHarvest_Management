@@ -2,6 +2,7 @@ export type NavPage =
   | 'dashboard'
   | 'groups'
   | 'basket'
+  | 'tunnel'
   | 'register-harvest'
   | 'harvest-history'
   | 'pending-processing'
@@ -16,6 +17,7 @@ export const NAV_PAGE_ORDER: NavPage[] = [
   'dashboard',
   'groups',
   'basket',
+  'tunnel',
   'register-harvest',
   'harvest-history',
   'pending-processing',
@@ -31,6 +33,7 @@ const PAGE_PERMISSIONS: Partial<Record<NavPage, string[]>> = {
   dashboard: ['Dashboard & production reports'],
   groups: ['View groups and baskets', 'Manage groups'],
   basket: ['View groups and baskets', 'Manage baskets'],
+  tunnel: ['View groups and baskets', 'Manage baskets', 'Register harvest'],
   'register-harvest': ['Register harvest'],
   'harvest-history': ['View harvest history'],
   'pending-processing': ['Pending processing'],

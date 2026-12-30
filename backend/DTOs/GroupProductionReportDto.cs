@@ -4,6 +4,7 @@ public class GroupProductionReportDto
 {
     public int GroupId { get; set; }
     public string GroupName { get; set; } = string.Empty;
+    public string? Tunnel { get; set; }
     public decimal TotalHarvestedKg { get; set; }
     public decimal TotalProcessedKg { get; set; }
     public decimal TotalCleanKg { get; set; }

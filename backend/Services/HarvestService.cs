@@ -9,17 +9,20 @@ public class HarvestService : IHarvestService
     private readonly IHarvestRepository _harvestRepository;
     private readonly IGroupRepository _groupRepository;
     private readonly IBasketRepository _basketRepository;
+    private readonly ITunnelRepository _tunnelRepository;
     private readonly IAuditLogService _auditLogService;
 
     public HarvestService(
         IHarvestRepository harvestRepository,
         IGroupRepository groupRepository,
         IBasketRepository basketRepository,
+        ITunnelRepository tunnelRepository,
         IAuditLogService auditLogService)
     {
         _harvestRepository = harvestRepository;
         _groupRepository = groupRepository;
         _basketRepository = basketRepository;
+        _tunnelRepository = tunnelRepository;
         _auditLogService = auditLogService;
     }
 
@@ -56,6 +59,14 @@ public class HarvestService : IHarvestService
         {
             _ = await _basketRepository.GetByIdAsync(dto.BasketId.Value)
                 ?? throw new ArgumentException($"Basket {dto.BasketId.Value} does not exist.");
+        }
+
+        string? tunnelName = string.IsNullOrWhiteSpace(dto.Tunnel) ? null : dto.Tunnel.Trim();
+        if (dto.TunnelId.HasValue)
+        {
+            var tunnel = await _tunnelRepository.GetByIdAsync(dto.TunnelId.Value)
+                ?? throw new ArgumentException($"Tunnel {dto.TunnelId.Value} does not exist.");
+            tunnelName = tunnel.Name;
         }
 
         var harvestBaskets = new List<HarvestBasket>();
@@ -107,9 +118,11 @@ public class HarvestService : IHarvestService
             ReferenceCode = referenceCode,
             GroupId = dto.GroupId,
             BasketId = dto.BasketId ?? (harvestBaskets.Count == 1 ? harvestBaskets[0].BasketId : null),
+            TunnelId = dto.TunnelId,
             RecordedBy = recordedByUserId,
             HarvestDate = dto.HarvestDate,
             TotalKg = totalKg,
+            Tunnel = tunnelName,
             Notes = dto.Notes?.Trim(),
             HarvestBaskets = harvestBaskets
         };
@@ -143,6 +156,8 @@ public class HarvestService : IHarvestService
             TotalKg = record.TotalKg,
             ProcessedKg = processedKg,
             RemainingKg = Math.Max(0, record.TotalKg - processedKg),
+            TunnelId = record.TunnelId,
+            Tunnel = record.TunnelNavigation?.Name ?? record.Tunnel,
             Notes = record.Notes,
             CreatedAt = record.CreatedAt,
             Baskets = record.HarvestBaskets.Select(hb => new HarvestBasketDto

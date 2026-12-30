@@ -30,6 +30,29 @@ BEGIN
         FOREIGN KEY (BasketId) REFERENCES dbo.Baskets (BasketId);
 END;
 
+IF COL_LENGTH(N'dbo.HarvestRecords', N'Tunnel') IS NULL
+BEGIN
+    ALTER TABLE dbo.HarvestRecords ADD Tunnel NVARCHAR(150) NULL;
+END;
+
+IF OBJECT_ID(N'dbo.Tunnels', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Tunnels (
+        TunnelId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        Name NVARCHAR(150) NOT NULL,
+        Description NVARCHAR(500) NULL
+    );
+    CREATE UNIQUE INDEX IX_Tunnels_Name ON dbo.Tunnels (Name);
+END;
+
+IF COL_LENGTH(N'dbo.HarvestRecords', N'TunnelId') IS NULL
+BEGIN
+    ALTER TABLE dbo.HarvestRecords ADD TunnelId INT NULL;
+    ALTER TABLE dbo.HarvestRecords
+        ADD CONSTRAINT FK_HarvestRecords_Tunnels_TunnelId
+        FOREIGN KEY (TunnelId) REFERENCES dbo.Tunnels (TunnelId);
+END;
+
 IF OBJECT_ID(N'dbo.HarvestBaskets', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.HarvestBaskets (

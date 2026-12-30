@@ -16,6 +16,11 @@ public class CreateHarvestRecordDto
 
     public List<CreateHarvestBasketDto> Baskets { get; set; } = new();
 
+    public int? TunnelId { get; set; }
+
+    [MaxLength(150)]
+    public string? Tunnel { get; set; }
+
     [MaxLength(500)]
     public string? Notes { get; set; }
 }

@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trash2,
   Users,
+  Warehouse,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { canAccessPage, type NavPage } from '../types/navigation';
@@ -37,6 +38,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: 'groups', label: 'Group List', icon: <Users size={17} /> },
       { id: 'basket', label: 'Basket', icon: <Package size={17} /> },
+      { id: 'tunnel', label: 'Tunnel', icon: <Warehouse size={17} /> },
     ],
   },
   {

@@ -16,12 +16,17 @@ public class HarvestRecord
 
     public int? BasketId { get; set; }
 
+    public int? TunnelId { get; set; }
+
     public int RecordedBy { get; set; }
 
     public DateOnly HarvestDate { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalKg { get; set; }
+
+    [MaxLength(150)]
+    public string? Tunnel { get; set; }
 
     [MaxLength(500)]
     public string? Notes { get; set; }
@@ -30,6 +35,7 @@ public class HarvestRecord
 
     public AgriculturalGroup Group { get; set; } = null!;
     public Basket? Basket { get; set; }
+    public Tunnel? TunnelNavigation { get; set; }
     public User Registrar { get; set; } = null!;
     public ICollection<HarvestBasket> HarvestBaskets { get; set; } = new List<HarvestBasket>();
     public ICollection<ProcessingRecord> ProcessingRecords { get; set; } = new List<ProcessingRecord>();

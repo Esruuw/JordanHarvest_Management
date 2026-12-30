@@ -13,6 +13,7 @@ import type {
   ProcessingRecordDto,
   RejectionRecordDto,
   RoleDto,
+  TunnelDto,
   UserDto,
 } from '../types/api';
 
@@ -118,6 +119,23 @@ export const api = {
       method: 'DELETE',
     }),
 
+  // Tunnels
+  getTunnels: () => request<TunnelDto[]>('/api/tunnels'),
+  createTunnel: (name: string, description?: string) =>
+    request<TunnelDto>('/api/tunnels', {
+      method: 'POST',
+      body: JSON.stringify({ name, description }),
+    }),
+  updateTunnel: (id: number, name: string, description?: string) =>
+    request<TunnelDto>(`/api/tunnels/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, description }),
+    }),
+  deleteTunnel: (id: number) =>
+    request<void>(`/api/tunnels/${id}`, {
+      method: 'DELETE',
+    }),
+
   // Members
   getMembers: (groupId?: number) =>
     request<MemberDto[]>(`/api/members${qs({ groupId })}`),
@@ -141,11 +159,12 @@ export const api = {
     groupId: number,
     harvestDate: string,
     baskets: CreateHarvestBasketDto[],
+    tunnelId?: number,
     notes?: string
   ) =>
     request<HarvestRecordDto>('/api/harvests', {
       method: 'POST',
-      body: JSON.stringify({ groupId, harvestDate, baskets, notes }),
+      body: JSON.stringify({ groupId, harvestDate, baskets, tunnelId, notes }),
     }),
 
   // Processings
@@ -174,14 +193,14 @@ export const api = {
     }),
 
   // Reports
-  getDailyReport: (date?: string, groupId?: number) =>
-    request<DailyProductionReportDto>(`/api/reports/daily${qs({ date, groupId })}`),
-  getMonthlyReport: (year?: number, month?: number, groupId?: number) =>
-    request<MonthlyProductionReportDto>(`/api/reports/monthly${qs({ year, month, groupId })}`),
-  getAnnualReport: (year?: number, groupId?: number) =>
-    request<AnnualProductionReportDto>(`/api/reports/annual${qs({ year, groupId })}`),
-  getGroupComparison: (fromDate?: string, toDate?: string) =>
-    request<GroupProductionReportDto[]>(`/api/reports/group-comparison${qs({ fromDate, toDate })}`),
+  getDailyReport: (date?: string, groupId?: number, tunnelId?: number) =>
+    request<DailyProductionReportDto>(`/api/reports/daily${qs({ date, groupId, tunnelId })}`),
+  getMonthlyReport: (year?: number, month?: number, groupId?: number, tunnelId?: number) =>
+    request<MonthlyProductionReportDto>(`/api/reports/monthly${qs({ year, month, groupId, tunnelId })}`),
+  getAnnualReport: (year?: number, groupId?: number, tunnelId?: number) =>
+    request<AnnualProductionReportDto>(`/api/reports/annual${qs({ year, groupId, tunnelId })}`),
+  getGroupComparison: (fromDate?: string, toDate?: string, groupId?: number, tunnelId?: number) =>
+    request<GroupProductionReportDto[]>(`/api/reports/group-comparison${qs({ fromDate, toDate, groupId, tunnelId })}`),
 
   // Users & Roles & Audit Logs
   getUsers: () => request<UserDto[]>('/api/users'),
