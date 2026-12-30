@@ -1,0 +1,14 @@
+# Dependencies / build output
+node_modules/
+dist/
+bin/
+obj/
+*.tsbuildinfo
+
+# Local databases / env
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
